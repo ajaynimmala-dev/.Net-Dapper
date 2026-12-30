@@ -1,13 +1,17 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
 
-WORKDIR /app
+COPY BasicCRUD/BasicCRUD.csproj BasicCRUD/
+RUN dotnet restore BasicCRUD/BasicCRUD.csproj
 
 COPY . .
+WORKDIR /src/BasicCRUD
 
-RUN dotnet publish -c Release -o out
+RUN dotnet publish BasicCRUD.csproj -c Release -o /app/publish
 
-EXPOSE 10000
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
 
-ENV ASPNETCORE_URLS=http://+:10000
+COPY --from=build /app/publish .
 
-ENTRYPOINT ["dotnet", "out/BasicCRUD.dll"]
+ENTRYPOINT ["dotnet", "BasicCRUD.dll"]
